@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama kimliği ve sürüm derlerken Makefile'dan gelir. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="oyun.futbol">
+
+    <!-- Çevrim içi oyun ve yerel ağdaki odalar için. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+    <application
+        android:label="Futbol"
+        android:icon="@drawable/icon"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <!-- configChanges: ekran dönünce, kol bağlanınca veya dil değişince maç baştan başlamasın. -->
+        <activity
+            android:name="oyun.MainActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode|locale|layoutDirection|fontScale|fontWeightAdjustment|colorMode|mcc|mnc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
