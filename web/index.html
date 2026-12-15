@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Futbol</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+html, body { margin: 0; height: 100%; background: #0c1c14; overflow: hidden; touch-action: none; }
+#durum { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; color: #fff; font: 20px system-ui, sans-serif; text-align: center; padding: 24px; }
+#cubuk { width: min(320px, 70vw); height: 8px; border-radius: 4px; background: #ffffff22; overflow: hidden; }
+#dolu { width: 0; height: 100%; background: #f2c230; }
+</style>
+</head>
+<body>
+<div id="durum"><div id="yazi">Yükleniyor…</div><div id="cubuk"><div id="dolu"></div></div></div>
+<script src="wasm_exec.js"></script>
+<script>
+const durum = document.getElementById("durum"), yazi = document.getElementById("yazi");
+
+function hata(e) {
+  console.error(e);
+  yazi.textContent = "Oyun açılamadı: " + (e.message || e);
+  document.getElementById("cubuk").remove();
+  document.body.append(durum);
+}
+
+async function indir(adres) {
+  const cevap = await fetch(adres);
+  if (!cevap.ok) throw new Error(adres + " indirilemedi (" + cevap.status + ")");
+  const toplam = Number(cevap.headers.get("Content-Length"));
+  const parcalar = [];
+  let gelen = 0;
+  for (const oku = cevap.body.getReader(); ;) {
+    const { done, value } = await oku.read();
+    if (done) break;
+    parcalar.push(value);
+    gelen += value.length;
+    if (toplam) document.getElementById("dolu").style.width = Math.min(100, 100 * gelen / toplam) + "%";
+  }
+  const dosya = new Blob(parcalar);
+  // Bazı sunucular .gz dosyasını yolda açar; o zaman olduğu gibi kullanılır.
+  const bas = new Uint8Array(await dosya.slice(0, 2).arrayBuffer());
+  if (bas[0] !== 0x1f || bas[1] !== 0x8b) return dosya.arrayBuffer();
+  return new Response(dosya.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+(async () => {
+  const go = new Go();
+  const { instance } = await WebAssembly.instantiate(await indir("oyun.wasm.gz"), go.importObject);
+  durum.remove();
+  await go.run(instance);
+  throw new Error("oyun kapandı. Sayfayı yenile; yine olmazsa tarayıcıda WebGL kapalı olabilir");
+})().catch(hata);
+</script>
+</body>
+</html>
